@@ -26,5 +26,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      - name: Allow Pages to index the uploaded artifact
+        run: sleep 15
       - id: deployment
         uses: actions/deploy-pages@v4
