@@ -24,7 +24,7 @@
 #lyricMotion label{min-width:0}
 #timingHint{line-height:1.45}
 </style>
-<link rel="stylesheet" href="./timeline.css?v=timeline1"><link rel="stylesheet" href="./workspace.css?v=plus1"><link rel="stylesheet" href="./plus.css?v=1"><main>
+<link rel="stylesheet" href="./timeline.css?v=timeline1"><link rel="stylesheet" href="./workspace.css?v=plus2"><link rel="stylesheet" href="./plus.css?v=2"><main>
 <header><h1>Karaoke Studio <span>Plus</span></h1><div class="top-actions"><button id="saveProject">Save project</button><label class="upload">Open project<input type="file" id="openProject" accept=".json"></label><button id="demo">Try demo</button><label class="upload">Import lyrics<input id="lyrics" type="file" accept=".ass,.ssa,.srt"></label><label class="upload">Add audio / MP4<input id="audioFile" type="file" accept="video/mp4,.mp4,audio/*,.wav,.mp3,.m4a,.flac,.ogg"></label></div></header>
 <section class="templates" aria-labelledby="galleryTitle"><div class="gallery-head"><div><h2 id="galleryTitle">Choose a template</h2><p>See the motion, then personalise it for your song.</p></div><div class="buttons"><button id="prevTemplates" aria-label="Previous templates">Previous</button><span id="galleryRange" aria-live="polite" class="micro"></span><button id="nextTemplates" aria-label="Next templates">Next</button><label>Browse <select id="filter"><option>All templates</option><option>Sweep</option><option>Backing</option><option>Entrance</option><option>Active word</option><option>Scaling</option></select></label></div></div><div id="gallery"></div></section>
 <div class="files micro"><span id="lyricName" class="file">No lyrics loaded</span><span id="audioName" class="file">No media loaded</span></div>
@@ -67,7 +67,14 @@
 </div>
 <p class="micro" id="sourceState" role="status">Media stays in your browser. Start with a recording or import timed lyrics below.</p>
 </div>
-<div id="captionsSlot"></div>
+<div id="captionsSlot" class="sourceBody">
+<div class="waveHeading"><h2>Auto captions</h2><span class="local">English · Beta</span></div>
+<p class="micro">Generate editable words from speech. The first use downloads Whisper and its runtime (about 65 MB). Audio is processed on this device.</p>
+<button class="primary" id="transcribe" disabled>Generate captions</button>
+<button id="stopSpeech" hidden>Cancel transcription</button>
+<p class="micro" id="speechState" role="status">Add a recording to begin.</p>
+<div id="draft" hidden><div id="draftLines"></div><button class="primary" id="keepDraft">Use captions</button><button id="discardDraft">Discard</button></div>
+</div>
 <div class="sourceBody existing">
 <h2>Timed lyrics</h2><button id="loadTimed">Import ASS, SSA or SRT</button>
 <p class="micro" id="timedName"></p>
@@ -120,6 +127,6 @@
 </div>
 </div>
 </main>
-<script type="module" src="./workspace.js?v=plus1"></script>
-<script type="module" src="./app.js?v=plus1"></script>
+<script type="module" src="./workspace.js?v=plus2"></script>
+<script type="module" src="./app.js?v=plus2"></script>
 </html>

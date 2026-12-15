@@ -1,3 +1,4 @@
+import {captionCues} from './captions.js';
 import {Input,BlobSource,ALL_FORMATS} from './vendor/mediabunny.min.mjs';
 import {stamp} from './karaoke.js';
 const $=id=>document.getElementById(id);
@@ -21,8 +22,62 @@ export function installImport(api){
     const input=$(timed?'lyrics':'audioFile'),data=new DataTransfer();
     data.items.add(file);input.files=data.files;input.dispatchEvent(new Event('change'));
   });
+  let worker=null,draft=[];
+  function speechStatus(message){
+    $('speechState').textContent=message;
+  }
+  function stop(){
+    worker?.terminate();worker=null;
+    $('stopSpeech').hidden=true;$('transcribe').disabled=!pcm;
+  }
+  function discard(){
+    draft=[];$('draft').hidden=true;$('draftLines').replaceChildren();
+    $('transcribe').hidden=false;
+    speechStatus(pcm?'Ready for speech recognition.':'Add a recording to begin.');
+  }
+  $('discardDraft').onclick=discard;
+  $('stopSpeech').onclick=()=>{stop();speechStatus('Cancelled. Your lyrics are unchanged.')};
+  $('keepDraft').onclick=()=>{
+    if(!draft.length||states.rendering)return;
+    api.accept(draft,source.name);discard();
+  };
+  $('transcribe').onclick=()=>{
+    if(!pcm||worker||states.rendering)return;
+    if(!peaks.some(n=>n>.0001))return speechStatus('The recording is silent.');
+    pause();
+    $('transcribe').disabled=true;$('stopSpeech').hidden=false;
+    speechStatus('Preparing the speech model…');
+    function fail(reason){
+      stop();speechStatus('Could not generate captions. Check your connection and try again. '+reason);
+    }
+    try{
+      const task=worker=new Worker(new URL('./caption-worker.js?v=1',import.meta.url),{type:'module'});
+      task.onerror=e=>{if(task===worker)fail(e.message||'Model unavailable.')};
+      task.onmessage=({data})=>{
+        if(task!==worker)return;
+        if(data.error)return fail(data.error);
+        if(data.status)return speechStatus(data.status);
+        stop();
+        draft=captionCues(data.words,duration);
+        if(!draft.length)return speechStatus('No timed speech detected. Try a clearer vocal recording.');
+        $('transcribe').hidden=true;$('draft').hidden=false;
+        const list=$('draftLines');list.replaceChildren();
+        for(const c of draft){
+          const button=document.createElement('button'),time=document.createElement('span');
+          time.textContent=stamp(c.start,2).replace(/^00:/,'');
+          button.append(time,c.parts.map(p=>p.text).join(''));
+          button.onclick=()=>{pause();seek(c.start)};
+          list.append(button);
+        }
+        speechStatus(draft.length+' screens. Click a line to seek. Use captions replaces current lyrics and can be undone.');
+      };
+      const samples=pcm.slice();
+      task.postMessage({samples},[samples.buffer]);
+    }catch(error){fail(error.message)}
+  };
+
   function clear(){
-    job++;source=pcm=peaks=null;duration=0;
+    job++;source=pcm=peaks=null;duration=0;stop();discard();
     $('waveBlock').hidden=$('sourceFacts').hidden=$('matchSource').hidden=true;
     $('sourceName').textContent='Drop a video or song here';
     tell('Choose a recording to analyse its audio.');
@@ -113,7 +168,7 @@ export function installImport(api){
       }
       info.Duration=stamp(duration,2);facts(info);
       wave.setAttribute('aria-valuemax',duration.toFixed(2));$('waveBlock').hidden=false;
-      draw();head(states.time);
+      draw();head(states.time);stop();discard();
       tell('Audio ready. Click the waveform to check a moment in the recording.');
     }catch{if(id===job)tell('No decodable audio found. Try a shorter WAV or MP3, or attach timed subtitles.',true)}
   }

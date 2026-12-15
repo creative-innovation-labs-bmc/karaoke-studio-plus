@@ -18,3 +18,7 @@ h1 span,.local,#dropMedia svg{color:var(--lime)}
 #workTabs button{gap:5px;padding-inline:3px}
 @media(max-width:1160px){#workTabs svg{display:none}}
 @media(max-width:420px){#workTabs button{font-size:12px}}
+#draftLines{display:grid;gap:4px;max-height:200px;overflow:auto;margin-bottom:10px}
+#draftLines button{display:grid;grid-template-columns:60px minmax(0,1fr);gap:6px;text-align:left;font-size:14px;font-weight:400;padding:8px;overflow-wrap:anywhere}
+#draftLines span{color:var(--lime);font:13px monospace}
+#draft button{margin-right:4px}

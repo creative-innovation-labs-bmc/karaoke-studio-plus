@@ -1,4 +1,4 @@
-import {installImport} from './plus.js?v=1';
+import {installImport} from './plus.js?v=2';
 import {editText,layoutCue,wordsOf} from './layout.js?v=lyric-speed';
 import {plan,riseDuration} from './timing.js?v=lyric-speed';
 import {Movie,encodeFrame} from './movie.js';
@@ -795,7 +795,7 @@ $('scrub').addEventListener('input',event => seek(Number(event.target.value)));
 for (const id of styleIds) $(id).addEventListener('input',paint);
 $('cancelEdit').addEventListener('click',() => {selectCue(null);paint()});
 function lyricSnapshot(){
-  return {cues:states.cues,selected:states.selected,time:states.time};
+  return {cues:states.cues,selected:states.selected,time:states.time,name:states.name,label:$('lyricName').textContent};
 }
 function rememberLyrics(){
   lyricRedo.length=0;
@@ -808,7 +808,9 @@ function restoreLyrics(redo){
   const target=source.pop();
   (redo?lyricHistory:lyricRedo).push(lyricSnapshot());
   pause();
-  states.cues=target.cues;
+  states.cues=target.cues;states.name=target.name;
+  $('lyricName').textContent=target.label;
+  $('timedName').textContent=states.cues.length+' screens';
   states.selected=target.selected;
   updateCues();seek(target.time);
   report(redo?'Lyric change restored.':'Lyric change undone.');
@@ -1314,7 +1316,14 @@ setInterval(()=>{
   const t=matchMedia('(prefers-reduced-motion: reduce)').matches?.85:(performance.now()/1000)%2;
   cards.forEach(({canvas},i)=>{if(visible.has(canvas))draw(canvas,{...examples[i].values,fontSize:22,position:68},sample,t,true);});
 },100);
-mediaUI=installImport({audio,seek,pause,states,loadCues,rememberLyrics,updateCues,match(w,h){
+mediaUI=installImport({audio,seek,pause,states,accept(cues,name){
+  pause();rememberLyrics();states.selected=null;states.cues=cues;
+  states.name=name.replace(/\.[^.]+$/,'');
+  $('lyricName').textContent='Auto captions · '+name;
+  $('timedName').textContent=cues.length+' caption screens';
+  updateCues();seek(cues[0].start+.05);$('lyricsTab').click();
+  report('Captions added. Check the words and timings before export.');
+},match(w,h){
   if(!installSize(w+'x'+h))return false;
   sizeSelect.value=w+'x'+h;syncFormat();paint();return true;
 }});
