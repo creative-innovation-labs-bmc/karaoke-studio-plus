@@ -27,11 +27,15 @@ Select a model under Import → Auto captions. The default is Fast. On first use
 
 Auto attempts WebGPU on a compatible adapter. A GPU error triggers one retry in a fresh CPU worker. CPU only skips that attempt. Large models can require several GB of memory and take a long time on a CPU. Save before using Turbo. One test tab crashed under memory pressure. Turbo skips browser model caching if estimated storage headroom is below 1.25 GB. Use a smaller model if the tab stalls. Cancelling terminates the worker.
 
-## Song tools
 
-1. Import the original recording. Optionally attach a separate full-length vocal stem starting at the same point and within half a second of the source duration. This is a transcription input only. The original remains the preview and export soundtrack. Automatic stem separation is not included.
-2. Paste the lyrics, including repeated choruses, one screen per line. Or leave the box blank for speech transcription.
-3. Generate captions. The editor uses ordered word matches and estimates gaps, marking affected lines in amber. This is text matching against speech recognition. It does not detect the end of sustained notes. Repeated sections may align incorrectly. If too few words match, review the detected text.
-4. Edit the pasted words and rematch without running Whisper again. Use captions applies the draft to the timeline. Undo restores previous lyrics. Save the project to keep accepted cues. Drafts and stem files are temporary.
+## Choose a timing method
 
-Run checks with Node 24 using `node captions.test.mjs` and `node align.test.mjs`.
+- **Song · Detect lyrics in sections** is the default. The app finds vocal activity, separates phrases at quiet points, runs Whisper on each section and adds the section offset back to each word. A longer section with missing or collapsed timestamps is retried in two parts. Short sections with unusable timings use estimated spacing inside their own window. This can still mishear names, skip words, or mistake instruments for vocals.
+- **Song · Sync my lyrics to the audio** takes the full lyrics in performance order. Paste one screen per line, repeat choruses, remove headings and spell out numbers. A browser worker runs Xenova/wav2vec2-base-960h with ONNX Runtime Web 1.22.0 on CPU (roughly 50 MB of additional downloads). It aligns the written characters to acoustic scores using CTC and estimates phrase ends from nearby energy. This bypasses Whisper. Check amber words and listen for late entrances and early cuts. A forced match does not prove a word was sung. The memory limit depends on recording length and character count. Very long songs may need shorter excerpts.
+- **Speech** keeps Whisper's regular transcription for interviews. It retries longer recordings in sections if timestamps collapse or go backwards.
+
+Use a full-length isolated vocal with the same start as the source if available. The editor uses this file for analysis only. If the vocal is already your main recording, a second file is unnecessary. Automatic stem separation is not included.
+
+Click any draft line to listen. To revise automatic lyrics, choose **Correct lyrics and sync to audio**, fix the text in performance order, then sync. Apply with **Use captions**. Undo restores the previous cues. Save a project for editable word timing or export ASS for karaoke tags. SRT stores screen timings only.
+
+Tests use synthetic signals without user media. Run `node captions.test.mjs`, `node align.test.mjs` and `node vocal.test.mjs` with Node 24.

@@ -36,3 +36,9 @@ h1 span,.local,#dropMedia svg{color:var(--lime)}
 #draftLines button.review{border-left:3px solid #ffc179}
 #draftLines button.review span{color:#ffc179}
 #hardware{color:var(--lime)}
+#alignmentText{display:grid;gap:8px}
+#alignmentText button{font-size:12px;padding:7px}
+#draftLines button .draftText,#draftLines button .draftText span{font:inherit;color:var(--ink)}
+#draftLines button .draftText .uncertain{color:#ffc179;text-decoration:underline dotted}
+.cue.review .cue-time{color:#ffc179}
+#draftLines button{grid-template-columns:70px minmax(0,1fr)}

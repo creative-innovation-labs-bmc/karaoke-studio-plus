@@ -1,4 +1,4 @@
-import {installImport} from './plus.js?v=3';
+import {installImport} from './plus.js?v=4';
 import {editText,layoutCue,wordsOf} from './layout.js?v=lyric-speed';
 import {plan,riseDuration} from './timing.js?v=lyric-speed';
 import {Movie,encodeFrame} from './movie.js';
@@ -656,6 +656,7 @@ function updateCues() {
     const button = Object.assign(document.createElement('button'),{type:'button',className:'cue'});
     const time = Object.assign(document.createElement('span'),{className:'cue-time',textContent:stamp(cue.start,2).replace(/^00:/,'')});
     const label = Object.assign(document.createElement('span'),{textContent:cueText(cue)});
+    if(cue.estimated){button.classList.add('review');button.title='Check the timing of this line.'}
     button.append(time,label);
     button.addEventListener('click',() => {
       if (states.rendering) return;
@@ -1316,7 +1317,9 @@ setInterval(()=>{
   const t=matchMedia('(prefers-reduced-motion: reduce)').matches?.85:(performance.now()/1000)%2;
   cards.forEach(({canvas},i)=>{if(visible.has(canvas))draw(canvas,{...examples[i].values,fontSize:22,position:68},sample,t,true);});
 },100);
-mediaUI=installImport({audio,seek,pause,states,accept(cues,name){
+mediaUI=installImport({audio,seek,pause,states,audition(start,end){
+  pause();seek(start);stopAt=end;play();
+},accept(cues,name){
   pause();rememberLyrics();states.selected=null;states.cues=cues;
   states.name=name.replace(/\.[^.]+$/,'');
   $('lyricName').textContent='Auto captions · '+name;

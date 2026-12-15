@@ -1,3 +1,4 @@
+import {listen} from './segments.js?v=4';
 import {engines} from './engines.js?v=3';
 const cdn='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/';
 self.onmessage=async({data})=>{
@@ -24,7 +25,15 @@ self.onmessage=async({data})=>{
     postMessage({status:'Listening for English words…'});
     const options={chunk_length_s:30,stride_length_s:5,return_timestamps:'word'};
     if(data.model==='turbo')Object.assign(options,{language:'english',task:'transcribe'});
+    if(data.song){
+      postMessage(await listen(data.samples,recognise,options,status=>postMessage({status})));return;
+    }
     const result=await recognise(data.samples,options);
-    postMessage({words:result.chunks||[]});
+    const chunks=result.chunks||[];
+    const failed=!chunks.length||chunks.some(({timestamp:[a,b]},i)=>a>=data.samples.length/16000||a<chunks[i-1]?.timestamp[0]||a===b);
+    if(failed&&data.samples.length>160000){
+      postMessage({status:'Checking unreliable timings in shorter sections…'});
+      postMessage(await listen(data.samples,recognise,options,status=>postMessage({status})));
+    }else postMessage({words:chunks});
   }catch(error){postMessage({error:String(error.message||error).slice(0,240)})}
 };
