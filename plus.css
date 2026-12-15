@@ -22,3 +22,17 @@ h1 span,.local,#dropMedia svg{color:var(--lime)}
 #draftLines button{display:grid;grid-template-columns:60px minmax(0,1fr);gap:6px;text-align:left;font-size:14px;font-weight:400;padding:8px;overflow-wrap:anywhere}
 #draftLines span{color:var(--lime);font:13px monospace}
 #draft button{margin-right:4px}
+#engineSettings{display:grid;min-width:0;gap:10px;border:none;padding:0;margin:0}
+#engineSettings legend{font-weight:650;font-size:15px;padding:0 0 8px}
+#engineSettings label:not(.upload){display:grid;gap:6px;font-size:13px;color:var(--muted)}
+#engineSettings select,#givenLyrics{width:100%;min-width:0;color:var(--ink)}
+#engineSettings summary{padding:11px 0}
+#engineSettings .upload{display:inline-block;margin:9px 0;font-size:13px}
+#engineSettings .upload:has(:disabled){opacity:.5}
+#givenLyrics{resize:vertical;line-height:1.4}
+#stemInfo{margin-bottom:10px}
+#clearStem,#rematch,#rawDraft{margin-bottom:10px;font-size:12px}
+#draft button{max-width:100%}
+#draftLines button.review{border-left:3px solid #ffc179}
+#draftLines button.review span{color:#ffc179}
+#hardware{color:var(--lime)}

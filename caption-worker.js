@@ -1,4 +1,4 @@
-// On-demand inference. The worker receives only the local 16 kHz mono buffer.
+import {engines} from './engines.js?v=3';
 const cdn='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/';
 self.onmessage=async({data})=>{
   try{
@@ -6,14 +6,25 @@ self.onmessage=async({data})=>{
     env.allowLocalModels=false;
     env.backends.onnx.wasm.numThreads=1;
     env.backends.onnx.wasm.wasmPaths=cdn;
-    const recognise=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny.en',{
-      dtype:'q8',device:'wasm',progress_callback:p=>{
-        if(p.status==='progress'&&p.file.endsWith('.onnx'))
+    const model=engines[data.model];
+    // Avoid duplicating large weights in a browser with a small storage quota.
+    if(data.model==='turbo'){
+      const estimate=await navigator.storage?.estimate?.().catch(()=>null);
+      if(estimate && estimate.quota-estimate.usage<1250000000){
+        env.useBrowserCache=false;
+        postMessage({uncached:true});
+      }
+    }
+    const recognise=await pipeline('automatic-speech-recognition',model.id,{
+      dtype:'q8',device:data.gpu?'webgpu':'wasm',progress_callback:p=>{
+        if(p.status==='progress'&&p.file.endsWith('.onnx')&&Number.isFinite(p.progress))
           postMessage({status:'Loading '+(p.file.includes('encoder')?'encoder':'decoder')+' · '+Math.round(p.progress)+'%'});
       }
     });
     postMessage({status:'Listening for English words…'});
-    const result=await recognise(data.samples,{chunk_length_s:30,stride_length_s:5,return_timestamps:'word'});
+    const options={chunk_length_s:30,stride_length_s:5,return_timestamps:'word'};
+    if(data.model==='turbo')Object.assign(options,{language:'english',task:'transcribe'});
+    const result=await recognise(data.samples,options);
     postMessage({words:result.chunks||[]});
   }catch(error){postMessage({error:String(error.message||error).slice(0,240)})}
 };

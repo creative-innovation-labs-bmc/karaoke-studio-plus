@@ -14,10 +14,24 @@ The import panel reads media metadata with the bundled Mediabunny library and es
 
 Use Style to change the look, Lyrics for corrections and Export for SRT, ASS, transparent overlays or burnt-in MP4. Bundled font and library licences live in fonts and vendor.
 
-## English speech captions (beta)
+## English caption engines
 
-After the waveform appears, click Generate captions. The browser downloads Transformers.js 3.7.2 and its WebAssembly runtime from jsDelivr and Xenova/whisper-tiny.en from Hugging Face on demand. The first use needs about 65 MB of downloads. Computation runs locally in a worker. Network requests for model assets require access to those services. No speech API key is needed.
+Select a model under Import → Auto captions. The default is Fast. On first use the editor fetches Transformers.js 3.7.2, the ONNX WebAssembly runtime and tokenizer files (about 25 MB), plus the selected quantised model. Files come from jsDelivr and Hugging Face. Model weights may be cached by your browser. The recording stays local.
 
-Listen and review before using a draft. Click a draft line to seek, then choose Use captions to send timings to the Lyrics tab. Undo restores the previous cues. The model is intended for English speech and can miss names, mishear songs and hallucinate during silence. Inspect timings and spelling before exporting.
+| Mode | Model | Approximate weight download |
+|---|---|---|
+| Fast | Xenova/whisper-tiny.en | 41 MB |
+| Balanced | Xenova/whisper-base.en | 77 MB |
+| Quality | Xenova/whisper-small.en | 249 MB |
+| Pro (experimental) | onnx-community/whisper-large-v3-turbo_timestamped | 1.1 GB |
 
-Run the caption grouping checks with Node 24 using `node captions.test.mjs`.
+Auto attempts WebGPU on a compatible adapter. A GPU error triggers one retry in a fresh CPU worker. CPU only skips that attempt. Large models can require several GB of memory and take a long time on a CPU. Save before using Turbo. One test tab crashed under memory pressure. Turbo skips browser model caching if estimated storage headroom is below 1.25 GB. Use a smaller model if the tab stalls. Cancelling terminates the worker.
+
+## Song tools
+
+1. Import the original recording. Optionally attach a separate full-length vocal stem starting at the same point and within half a second of the source duration. This is a transcription input only. The original remains the preview and export soundtrack. Automatic stem separation is not included.
+2. Paste the lyrics, including repeated choruses, one screen per line. Or leave the box blank for speech transcription.
+3. Generate captions. The editor uses ordered word matches and estimates gaps, marking affected lines in amber. This is text matching against speech recognition. It does not detect the end of sustained notes. Repeated sections may align incorrectly. If too few words match, review the detected text.
+4. Edit the pasted words and rematch without running Whisper again. Use captions applies the draft to the timeline. Undo restores previous lyrics. Save the project to keep accepted cues. Drafts and stem files are temporary.
+
+Run checks with Node 24 using `node captions.test.mjs` and `node align.test.mjs`.
