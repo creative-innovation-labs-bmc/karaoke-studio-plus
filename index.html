@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Preview timed lyrics and export a transparent karaoke overlay for your video editor.">
-<link rel="icon" type="image/svg+xml" href="./favicon.svg"><title>Karaoke Export</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg"><title>Karaoke Studio Plus</title>
 <link rel="stylesheet" href="./fonts.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;700&amp;family=Montserrat:wght@400;700&amp;family=Oswald:wght@400;700&amp;family=Roboto:wght@400;700&amp;display=swap">
 <link rel="stylesheet" href="./studio.css">
 <style>
@@ -24,8 +24,8 @@
 #lyricMotion label{min-width:0}
 #timingHint{line-height:1.45}
 </style>
-<link rel="stylesheet" href="./timeline.css?v=timeline1"><link rel="stylesheet" href="./workspace.css?v=workspace2"><main>
-<header><h1>Karaoke Export</h1><div class="top-actions"><button id="saveProject">Save project</button><label class="upload">Open project<input type="file" id="openProject" accept=".json"></label><button id="demo">Try demo</button><label class="upload">Import lyrics<input id="lyrics" type="file" accept=".ass,.ssa,.srt"></label><label class="upload">Add audio / MP4<input id="audioFile" type="file" accept="video/mp4,.mp4,audio/*,.wav,.mp3,.m4a,.flac,.ogg"></label></div></header>
+<link rel="stylesheet" href="./timeline.css?v=timeline1"><link rel="stylesheet" href="./workspace.css?v=plus1"><link rel="stylesheet" href="./plus.css?v=1"><main>
+<header><h1>Karaoke Studio <span>Plus</span></h1><div class="top-actions"><button id="saveProject">Save project</button><label class="upload">Open project<input type="file" id="openProject" accept=".json"></label><button id="demo">Try demo</button><label class="upload">Import lyrics<input id="lyrics" type="file" accept=".ass,.ssa,.srt"></label><label class="upload">Add audio / MP4<input id="audioFile" type="file" accept="video/mp4,.mp4,audio/*,.wav,.mp3,.m4a,.flac,.ogg"></label></div></header>
 <section class="templates" aria-labelledby="galleryTitle"><div class="gallery-head"><div><h2 id="galleryTitle">Choose a template</h2><p>See the motion, then personalise it for your song.</p></div><div class="buttons"><button id="prevTemplates" aria-label="Previous templates">Previous</button><span id="galleryRange" aria-live="polite" class="micro"></span><button id="nextTemplates" aria-label="Next templates">Next</button><label>Browse <select id="filter"><option>All templates</option><option>Sweep</option><option>Backing</option><option>Entrance</option><option>Active word</option><option>Scaling</option></select></label></div></div><div id="gallery"></div></section>
 <div class="files micro"><span id="lyricName" class="file">No lyrics loaded</span><span id="audioName" class="file">No media loaded</span></div>
 <div class="grid" id="workspace">
@@ -47,10 +47,33 @@
 </div>
 <div id="inspector">
 <div id="workTabs" role="tablist" aria-label="Editing tools">
-<button id="stylesTab" role="tab" aria-selected="true" aria-controls="stylesPane"><svg viewBox="0 0 20 20"><path d="M2 6h4m4 0h8M2 14h8m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/></svg>Style</button>
+<button id="importTab" role="tab" aria-selected="true" aria-controls="importPane"><svg viewBox="0 0 20 20"><path d="M10 13V2M6 6l4-4 4 4M3 12v5h14v-5"/></svg>Import</button>
+<button id="stylesTab" role="tab" tabindex="-1" aria-selected="false" aria-controls="stylesPane"><svg viewBox="0 0 20 20"><path d="M2 6h4m4 0h8M2 14h8m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/></svg>Style</button>
 <button id="lyricsTab" role="tab" tabindex="-1" aria-selected="false" aria-controls="lyricsPane"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h10M3 15h12"/></svg>Lyrics</button>
 <button id="exportTab" role="tab" tabindex="-1" aria-selected="false" aria-controls="exportPane"><svg viewBox="0 0 20 20"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>Export</button>
-</div><section id="stylesPane" role="tabpanel" class="panel options" aria-labelledby="stylesTab">
+</div><section id="importPane" class="panel" role="tabpanel" aria-labelledby="importTab">
+<div class="bar"><h2>Source media</h2><span class="local">On device</span></div>
+<div class="sourceBody">
+<button id="dropMedia" type="button">
+<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
+<strong id="sourceName">Drop a video or song here</strong><span class="micro">Choose MP4, WAV, MP3, M4A or FLAC</span>
+</button>
+<div id="sourceFacts" hidden></div>
+<button id="matchSource" hidden>Match video dimensions</button>
+<div id="waveBlock" hidden>
+<div class="waveHeading"><strong>Waveform</strong><output id="waveClock"></output></div>
+<div id="waveBox"><canvas id="wave" role="slider" aria-label="Seek in source audio" tabindex="0" aria-valuemin="0"></canvas><i id="waveHead"></i></div>
+<div class="waveHeading"><span class="micro">Drag to scrub · ← → one frame</span><button id="jumpStart">Start</button></div>
+</div>
+<p class="micro" id="sourceState" role="status">Media stays in your browser. Start with a recording or import timed lyrics below.</p>
+</div>
+<div id="captionsSlot"></div>
+<div class="sourceBody existing">
+<h2>Timed lyrics</h2><button id="loadTimed">Import ASS, SSA or SRT</button>
+<p class="micro" id="timedName"></p>
+</div>
+</section>
+<section hidden id="stylesPane" role="tabpanel" class="panel options" aria-labelledby="stylesTab">
 
 <div hidden><label>Style preset<select id="preset"><option value="classic">Classic karaoke</option><option value="cinema">Cinema serif</option><option value="pop">Pop chorus</option></select></label></div><details id="dimensions"><summary>Output dimensions</summary><div class="body controls"><label>Frame size<select id="size"><option value="1920x1080">16:9 · 1920 × 1080</option><option value="1280x720">16:9 · 1280 × 720</option><option value="1080x1350">4:5 · 1080 × 1350</option><option value="1080x1080">1:1 · 1080 × 1080</option><option value="1080x1920">9:16 · 1080 × 1920</option></select></label><label>Frame rate<select id="fps"><option>24</option><option selected>25</option><option>30</option><option>50</option><option>60</option></select></label></div><details id="customSize"><summary>Custom resolution</summary>
 <form id="customForm" class="body controls"><label>Width (px)<input id="customWidth" type="number" min="1" max="8192" value="1920" required></label><label>Height (px)<input id="customHeight" type="number" min="1" max="8192" value="1080" required></label><button>Apply resolution</button></form></details></details><details><summary>Colour theme</summary><div class="body controls"><label>Palette<select id="palette"><option value="">Current colours</option><option>Electric lime</option><option>Sunset</option><option>Arctic</option><option>Monochrome</option></select></label><label>Key / highlight<input id="highlight" type="color" value="#c7f97c"></label><label>Secondary / backing<input id="backing" type="color" value="#564390"></label><label>Text<input id="textColour" type="color" value="#ffffff"></label><label>Shadow<input type="color" id="shadowColour" value="#000000"></label><label>Marker<input id="markerColour" type="color" value="#ffd96c"></label><label>Outline<input type="color" id="outlineColour" value="#191513"></label><label>Marker outline<input type="color" id="markerOutlineColour" value="#191513"></label><label>Marker shadow<input type="color" id="markerShadowColour" value="#000000"></label></div></details><details open><summary>Type and colour</summary><div class="body controls"><label>Font<select id="font"><option>Arial</option><option>Roboto</option><option>Barlow</option><option>Montserrat</option><option>Oswald</option><option>PT Serif</option><option>Open Sans</option><option>Georgia</option><option>Verdana</option><option>Trebuchet MS</option></select></label><label class="upload">Load font file<input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2"></label><label>Weight<select id="weight"><option value="400">Regular</option><option value="700" selected>Bold</option></select></label><label>Slant<select id="slant"><option>normal</option><option>italic</option></select></label><label>Text size (%)<input id="fontSize" type="number" value="6" min="2" max="16" step=".25"></label><button type="button" id="placeBox">Move box on preview</button><label>Box width (%)<input type="range" id="boxWidth" min="15" max="100" value="72"></label>
@@ -97,6 +120,6 @@
 </div>
 </div>
 </main>
-<script type="module" src="./workspace.js?v=workspace2"></script>
-<script type="module" src="./app.js?v=workspace2"></script>
+<script type="module" src="./workspace.js?v=plus1"></script>
+<script type="module" src="./app.js?v=plus1"></script>
 </html>

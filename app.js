@@ -1,8 +1,10 @@
+import {installImport} from './plus.js?v=1';
 import {editText,layoutCue,wordsOf} from './layout.js?v=lyric-speed';
 import {plan,riseDuration} from './timing.js?v=lyric-speed';
 import {Movie,encodeFrame} from './movie.js';
 import {cueText,estimatedCue,importLyrics,stamp,exportSrt,exportAss,ZipWriter} from './karaoke.js';
 const $ = id => document.getElementById(id);
+let mediaUI,exampleCues;
 const preview = $('canvas');
 const audio = $('audio');
 const fontFiles=new Map();
@@ -484,6 +486,7 @@ function paint() {
     states.active = cue;
   }
   drawTracks();
+  mediaUI?.head(states.time);
   const length = fullDuration();
   $('scrub').max = length || 1;
   $('scrub').value = states.time;
@@ -492,6 +495,7 @@ function paint() {
 
 }
 function setButtons() {
+  $('importPane').inert=states.rendering;
   const have = states.cues.length>0;
   $('play').disabled = !fullDuration() || states.rendering;
   for (const id of ['exportAss','exportSrt','exportPng','exportMov']) $(id).disabled = !have || states.rendering;
@@ -681,6 +685,7 @@ function loadCues(cues,name,skipped=0) {
   states.cues = cues;
   states.name = name.replace(/\.(ass|ssa|srt)$/i,'');
   $('lyricName').textContent = name;
+  $('timedName').textContent = name+' · '+cues.length+' cues';
   const estimates = updateCues();
   seek(0);
   report(estimates
@@ -751,7 +756,7 @@ $('demo').addEventListener('click',() => {
     + 'Dialogue: 0,0:00:00.50,0:00:03.30,Default,,0,0,0,,{\\kf55}Take {\\kf30}a {\\kf75}breath, {\\kf50}then {\\kf70}sing\n'
     + 'Dialogue: 0,0:00:03.50,0:00:07.00,Default,,0,0,0,,{\\kf60}Watch {\\kf30}the {\\kf70}colour {\\kf45}move {\\kf45}with {\\kf100}you';
   loadCues(importLyrics(demo,'Demo.ass').cues,'Demo.ass');
-  seek(.94);
+  exampleCues=states.cues;seek(.94);
 });
 $('lyrics').addEventListener('change',async event => {
   const file = event.target.files[0];
@@ -765,7 +770,7 @@ $('lyrics').addEventListener('change',async event => {
     else if (mark[0]===254&&mark[1]===255) content = new TextDecoder('utf-16be').decode(bytes);
     else content = new TextDecoder('utf-8').decode(bytes);
     const {cues,skipped} = importLyrics(content,file.name);
-    loadCues(cues,file.name,skipped);
+    loadCues(cues,file.name,skipped);$('lyricsTab').click();
   } catch(error) { report(error.message,true); }
 });
 $('audioFile').addEventListener('change',event => {
@@ -773,11 +778,13 @@ $('audioFile').addEventListener('change',event => {
   if (!file) return;
   event.target.value = '';
   pause();
+  if(states.cues===exampleCues){loadCues([],file.name);$('lyricName').textContent='No lyrics loaded';$('timedName').textContent='No subtitles attached';}
   if (states.audioUrl) URL.revokeObjectURL(states.audioUrl);
   states.audioUrl = URL.createObjectURL(file);
   videoFile=(file.type==='video/mp4'||/\.mp4$/i.test(file.name))?file:null;
   audio.hidden=!videoFile;
   audio.src = states.audioUrl;
+  mediaUI.open(file);$('importTab').click();
   setButtons();
   linkedMedia=file.name; $('audioName').textContent=file.name;
 });
@@ -1185,7 +1192,7 @@ function readyFont(style) {
   return document.fonts.load(style.slant+' '+style.weight+' 32px "'+style.font+'"');
 }
 document.fonts.addEventListener('loadingdone',()=>{glyphCache.clear();paint();});
-const lookKey='karaoke.techniques.v1';
+const lookKey='karaoke.plus.techniques.v1';
 function readLooks() {try{return JSON.parse(localStorage.getItem(lookKey)||'[]');}catch{return [];}}
 function refreshLooks() {
   $('looks').replaceChildren(new Option('Choose technique',''));
@@ -1307,6 +1314,10 @@ setInterval(()=>{
   const t=matchMedia('(prefers-reduced-motion: reduce)').matches?.85:(performance.now()/1000)%2;
   cards.forEach(({canvas},i)=>{if(visible.has(canvas))draw(canvas,{...examples[i].values,fontSize:22,position:68},sample,t,true);});
 },100);
+mediaUI=installImport({audio,seek,pause,states,loadCues,rememberLyrics,updateCues,match(w,h){
+  if(!installSize(w+'x'+h))return false;
+  sizeSelect.value=w+'x'+h;syncFormat();paint();return true;
+}});
 $('demo').click();applyTemplate(0);
 $('exportMp4').onclick=async()=>{
   if(!videoFile||states.rendering)return;
@@ -1399,7 +1410,7 @@ async function openPortable(file,kind){
     el.value=v;if(el.type==='number'&&!el.checkValidity())el.value=el.defaultValue;
   }
   if(project){
-    syncFormat();
+    syncFormat();mediaUI.clear();
     audio.removeAttribute('src');audio.load();audio.hidden=true;videoFile=null;
     if(states.audioUrl)URL.revokeObjectURL(states.audioUrl);states.audioUrl=null;
     linkedMedia=typeof d.media==='string'?d.media:'';

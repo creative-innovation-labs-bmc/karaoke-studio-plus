@@ -16,7 +16,7 @@ function reveal(tab,align=true){
 tabs.forEach((tab,i)=>{
   tab.onclick=()=>reveal(tab);
   tab.onkeydown=e=>{
-    const keys={ArrowLeft:(i+2)%3,ArrowRight:(i+1)%3,Home:0,End:2};
+    const keys={ArrowLeft:(i+tabs.length-1)%tabs.length,ArrowRight:(i+1)%tabs.length,Home:0,End:tabs.length-1};
     if(!(e.key in keys))return;
     e.preventDefault();
     const next=tabs[keys[e.key]];
@@ -55,6 +55,9 @@ for(const node of [$('player'),$('monitor').firstElementChild,$('trackScroll'),$
 measure();
 
 const hints={
+ importTab:'Open local video, music or timed subtitles and check the source audio.',
+ matchSource:'Set the output dimensions to the native video size.',
+ jumpStart:'Return to the start of this recording.',
  saveProject:'Save lyrics, timings and styling. Reattach the original media when you reopen the project.',
  openProject:'Open a saved project file and restore its lyric edits and settings.',
  demo:'Replace the current lyrics with a short example. Save your project first to keep edits.',
