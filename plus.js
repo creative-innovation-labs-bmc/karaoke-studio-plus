@@ -34,7 +34,9 @@ export function installImport(api){
   });
   let worker=null,draft=[],raw=[],stem=null,stemVersion=0,gpuReady=false,reading=false;
   const model=$('engine'),processor=$('processor'),lyrics=$('givenLyrics');
-  const mode=$('vocalMode');
+  const mode=$('vocalMode'),quality=$('alignQuality');
+  if(matchMedia('(max-width: 760px)').matches||navigator.deviceMemory<6)quality.value='base';
+  quality.onchange=describe;
   let aligned=false,gaps=[];
   const toText=cues=>cues.map(c=>c.parts.map(p=>p.text).join('')).join('\n');
   $('fromEditor').onclick=()=>{if(!states.cues.length)return speechStatus('Load captions in the editor first.');lyrics.value=toText(states.cues);lyrics.oninput()};
@@ -48,7 +50,7 @@ export function installImport(api){
     $('modeHint').textContent=sync?'Use this when you know the words. Each line is timed directly against the vocal recording.':mode.value==='song'?'Find quiet breaks and listen to shorter sections separately. For names, missing words or repeated choruses, use Sync my lyrics.':'Transcribe spoken English. A failed timing pass retries in shorter sections.';
     $('transcribe').textContent=sync?'Sync lyrics to audio':mode.value==='song'?'Detect lyrics':'Generate captions';
     if(sync){
-      $('engineInfo').textContent='Wav2Vec2 · about 50 MB on first use';
+      $('engineInfo').textContent=quality.value==='large'?'Large · 355 MB on first use. Allow extra time and memory. Choose Light on smaller devices.':'Base · 95 MB on first use';
       $('hardware').textContent='On device · CPU';return;
     }
     const spec=engines[model.value];
@@ -62,7 +64,7 @@ export function installImport(api){
   function controls(){
     const busy=!!worker,locked=busy||reading||raw.length>0;
     const sync=mode.value==='align';
-    mode.disabled=busy||reading;
+    mode.disabled=busy||reading;quality.disabled=busy;$('wordRepair').disabled=busy;
     model.disabled=processor.disabled=locked;
     $('fromEditor').disabled=busy;
     $('fromDraft').disabled=busy;$('fromDraft').hidden=!raw.length||aligned;
@@ -110,9 +112,75 @@ export function installImport(api){
       if(id===stemVersion)$('stemInfo').textContent='Using original audio. '+err.message;
     }finally{if(id===stemVersion){reading=false;controls()}}
   };
+  let selectWord;
+  function installRepair(){
+    const slider=$('wordSlide'),rows=$('draftLines').children,history=[];
+    const flagged=draft.flatMap(c=>c.parts.map((p,i)=>({c,i})).filter(({i})=>c.parts[i].review));
+    let active,index;
+    $('nextWeak').hidden=!flagged.length;
+    $('nextWeak').onclick=()=>{
+      const n=flagged.findIndex(w=>w.c===active&&w.i===index);
+      const {c,i}=flagged[(n+1)%flagged.length];
+      selectWord(c,i);api.audition(c.start,c.end);
+    };
+    $('undoWord').onclick=()=>{
+      const edit=history.pop();
+      if(!edit)return;
+      for(const [cue,snapshot] of edit.changes)Object.assign(cue,snapshot);
+      selectWord(edit.c,edit.i);
+    };
+    selectWord=(c,i)=>{
+      active=c;index=i;
+      const line=draft.indexOf(c),prev=draft[line-1],p=c.parts[i],before=c.parts[i-1];
+      for(const row of rows)row.classList.remove('editing');
+      const row=rows[line];row.classList.add('editing');
+      const list=$('draftLines');
+      list.scrollTop=row.offsetTop-list.offsetTop-(list.clientHeight-row.offsetHeight)/2;
+      const chips=$('repairWords');chips.replaceChildren();
+      c.parts.forEach((word,k)=>{
+        const b=document.createElement('button');b.textContent=word.text.trim();
+        b.setAttribute('aria-pressed',String(k===i));if(word.review)b.className='weak';
+        b.onclick=()=>{selectWord(c,k);$('hearWord').click()};chips.append(b);
+      });
+      const left=before?c.start+before.from+.02:prev?prev.start+prev.parts.at(-1).from+.02:0;
+      slider.min=Math.ceil(1000*Math.max(left,c.start+p.from-1.5));
+      slider.max=Math.floor(1000*(c.start+p.to-.02));
+      slider.value=Math.round(1000*(c.start+p.from));
+      const refresh=()=>{
+        $('wordStart').textContent=p.text.trim()+' · '+stamp(c.start+p.from,3);
+        row.firstChild.textContent=stamp(c.start,2).replace(/^00:/,'');
+        $('undoWord').disabled=!history.length;
+      };
+      refresh();
+      $('hearWord').onclick=()=>api.audition(c.start+p.from,c.start+p.to);
+      $('hearLine').onclick=()=>api.audition(c.start,c.end);
+      let saved=false;
+      const joined=before?Math.abs(before.to-p.from)<.001:prev&&Math.abs(prev.end-c.start)<.001;
+      slider.oninput=()=>{
+        if(!saved){
+          history.push({c,i,changes:[c,...(!i&&prev?[prev]:[])].map(x=>[x,structuredClone(x)])});
+          saved=true;
+        }
+        const t=+slider.value/1000;
+        if(before){
+          p.from=t-c.start;
+          before.to=joined?p.from:Math.min(before.to,p.from);
+        }else{
+          if(prev&&(joined||prev.end>t)){prev.end=t;prev.parts.at(-1).to=t-prev.start}
+          for(const w of c.parts){w.from+=c.start-t;w.to+=c.start-t}
+          c.start=t;p.from=0;
+        }
+        refresh();
+      };
+      slider.onchange=()=>{saved=false;$('hearWord').click()};
+    };
+    if(flagged.length)selectWord(flagged[0].c,flagged[0].i);
+    else selectWord(draft[0],0);
+  }
   function showDraft(){
     const list=$('draftLines');list.replaceChildren();
     draft=raw;
+    $('wordRepair').hidden=!aligned;
     const reviewed=draft.filter(c=>c.estimated).length;
     const message=(aligned?'Synced to audio. ':'Detected words. ')+(reviewed?reviewed+' amber lines need review. ':'')+
       (gaps.length?'No words detected near '+gaps.slice(0,5).map(t=>stamp(t,2)).join(', ')+'. ':'');
@@ -127,9 +195,13 @@ export function installImport(api){
         label.append(word);
       }
       button.append(time,label);
-      button.onclick=()=>api.audition(c.start,c.end);
+      button.onclick=e=>{
+        if(aligned)selectWord(c,Math.max(0,Array.from(label.children).indexOf(e.target)));
+        api.audition(c.start,c.end);
+      };
       list.append(button);
     }
+    if(aligned)installRepair();
     $('keepDraft').disabled=false;
     speechStatus(message+draft.length+' screens. Click a line to listen. Applying replaces existing cues and can be undone.');
   }
@@ -160,15 +232,15 @@ export function installImport(api){
     pause();
     const choice=model.value;
     function run(gpu,retry=false){
-      $('hardware').textContent=(sync?'Wav2Vec2':engines[choice].name)+' · '+(gpu?'WebGPU':retry?'CPU fallback · WebGPU failed':'CPU')+(stem?' · Vocal stem':' · Original');
+      $('hardware').textContent=(sync?'Wav2Vec2 '+quality.value:engines[choice].name)+' · '+(gpu?'WebGPU':retry?'CPU fallback · WebGPU failed':'CPU')+(stem?' · Vocal stem':' · Original');
       speechStatus('Preparing the speech model…');
       function fail(reason){
         stop();
         if(gpu)return run(false,true);
-        speechStatus((sync?'Unable to sync. ':'Unable to transcribe. Check your connection or choose a smaller model. ')+reason);
+        speechStatus((sync?'Unable to sync. '+(quality.value==='large'?'Try Light if the model failed to load. ':''):'Unable to transcribe. Check your connection or choose a smaller model. ')+reason);
       }
       try{
-        const task=worker=new Worker(new URL(sync?'./align-worker.js?v=4':'./caption-worker.js?v=4',import.meta.url),{type:'module'});
+        const task=worker=new Worker(new URL(sync?'./align-worker.js?v=5':'./caption-worker.js?v=4',import.meta.url),{type:'module'});
         controls();$('keepDraft').disabled=true;
         task.onerror=e=>{if(task===worker)fail(e.message||'Model unavailable.')};
         task.onmessage=({data})=>{
@@ -182,7 +254,7 @@ export function installImport(api){
           showDraft();
         };
         const samples=signal.slice();
-        task.postMessage({samples,model:choice,gpu,text:sync?lyrics.value:'',song:mode.value==='song'},[samples.buffer]);
+        task.postMessage({samples,quality:quality.value,model:choice,gpu,text:sync?lyrics.value:'',song:mode.value==='song'},[samples.buffer]);
       }catch(error){fail(error.message)}
     }
     run(!sync&&processor.value==='auto'&&gpuReady);

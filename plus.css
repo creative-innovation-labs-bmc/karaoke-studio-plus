@@ -42,3 +42,12 @@ h1 span,.local,#dropMedia svg{color:var(--lime)}
 #draftLines button .draftText .uncertain{color:#ffc179;text-decoration:underline dotted}
 .cue.review .cue-time{color:#ffc179}
 #draftLines button{grid-template-columns:70px minmax(0,1fr)}
+#draftLines{position:relative}
+#draftLines button.editing{background:#313e27;box-shadow:inset 0 0 0 1px var(--lime)}
+#wordRepair{min-width:0;margin:0 0 12px;border:1px solid var(--edge);border-radius:10px;padding:10px}
+#wordRepair legend{color:var(--lime);font-size:13px}
+#wordRepair button{font-size:12px;padding:6px 8px;margin:2px}
+#wordRepair .weak{color:#ffc179}
+#wordRepair [aria-pressed=true]{background:var(--lime);color:#141710}
+#wordStart{display:block;margin-top:9px;font-size:13px;overflow-wrap:anywhere}
+#wordSlide{width:100%;accent-color:var(--lime)}

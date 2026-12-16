@@ -1,4 +1,4 @@
-import {installImport} from './plus.js?v=4';
+import {installImport} from './plus.js?v=5';
 import {editText,layoutCue,wordsOf} from './layout.js?v=lyric-speed';
 import {plan,riseDuration} from './timing.js?v=lyric-speed';
 import {Movie,encodeFrame} from './movie.js';
