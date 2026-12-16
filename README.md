@@ -8,7 +8,7 @@ Run locally from this directory with `python3 -m http.server 8000` and open http
 
 ## Import and waveform
 
-Choose an MP4 or a browser-decodable audio file. Drag a recording onto the drop area, or load ASS, SSA or SRT subtitles. Media stays in memory and is not bundled into project files. Reattach it when reopening a project.
+In Import, drop or browse for SRT, ASS or SSA subtitles first, then attach audio or an MP4 underneath. Either file also works alone. Choose Edit lyrics to adjust the cues. Expand Auto captions & lyric sync for transcription and alignment. Media stays in memory and is not bundled into project files. Reattach it when reopening a project.
 
 The import panel reads media metadata with the bundled Mediabunny library and estimates frame rate from up to 120 packets. Match video dimensions updates frame size only. Click or drag the waveform to seek, or focus it and use the arrow keys to move one output frame. Analysis uses a mono 16 kHz copy and is limited to 350 MiB and 30 minutes. Codec support varies. Large sources can still be previewed with separately imported captions.
 

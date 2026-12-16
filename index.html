@@ -24,7 +24,7 @@
 #lyricMotion label{min-width:0}
 #timingHint{line-height:1.45}
 </style>
-<link rel="stylesheet" href="./timeline.css?v=timeline1"><link rel="stylesheet" href="./workspace.css?v=vocal4"><link rel="stylesheet" href="./plus.css?v=5"><main>
+<link rel="stylesheet" href="./timeline.css?v=timeline1"><link rel="stylesheet" href="./workspace.css?v=vocal4"><link rel="stylesheet" href="./plus.css?v=6"><main>
 <header><h1>Karaoke Studio <span>Plus</span></h1><div class="top-actions"><button id="saveProject">Save project</button><label class="upload">Open project<input type="file" id="openProject" accept=".json"></label><button id="demo">Try demo</button><label class="upload">Import lyrics<input id="lyrics" type="file" accept=".ass,.ssa,.srt"></label><label class="upload">Add audio / MP4<input id="audioFile" type="file" accept="video/mp4,.mp4,audio/*,.wav,.mp3,.m4a,.flac,.ogg"></label></div></header>
 <section class="templates" aria-labelledby="galleryTitle"><div class="gallery-head"><div><h2 id="galleryTitle">Choose a template</h2><p>See the motion, then personalise it for your song.</p></div><div class="buttons"><button id="prevTemplates" aria-label="Previous templates">Previous</button><span id="galleryRange" aria-live="polite" class="micro"></span><button id="nextTemplates" aria-label="Next templates">Next</button><label>Browse <select id="filter"><option>All templates</option><option>Sweep</option><option>Backing</option><option>Entrance</option><option>Active word</option><option>Scaling</option></select></label></div></div><div id="gallery"></div></section>
 <div class="files micro"><span id="lyricName" class="file">No lyrics loaded</span><span id="audioName" class="file">No media loaded</span></div>
@@ -52,12 +52,18 @@
 <button id="lyricsTab" role="tab" tabindex="-1" aria-selected="false" aria-controls="lyricsPane"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h10M3 15h12"/></svg>Lyrics</button>
 <button id="exportTab" role="tab" tabindex="-1" aria-selected="false" aria-controls="exportPane"><svg viewBox="0 0 20 20"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>Export</button>
 </div><section id="importPane" class="panel" role="tabpanel" aria-labelledby="importTab">
-<div class="bar"><h2>Source media</h2><span class="local">On device</span></div>
+<div class="bar"><h2>Import files</h2><span class="local">On device</span></div>
 <div class="sourceBody">
-<button id="dropMedia" type="button">
-<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>
-<strong id="sourceName">Drop a video or song here</strong><span class="micro">Choose MP4, WAV, MP3, M4A or FLAC</span>
+<button id="loadTimed" class="fileDrop" type="button">
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h3m3 0h6M6 16h7m3 0h2"/></svg>
+<span><strong>Subtitles</strong><small>SRT · ASS · SSA</small></span><span class="browse">Browse</span>
 </button>
+<div class="waveHeading" id="timedInfo" hidden><span class="micro" id="timedName" role="status"></span><button id="editImported" type="button">Edit lyrics</button></div>
+<button id="dropMedia" class="fileDrop" type="button">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></svg>
+<span><strong id="sourceName">Audio or video</strong><small>MP3 · WAV · M4A · FLAC · OGG · MP4</small></span><span class="browse">Browse</span>
+</button>
+<p class="micro" id="sourceState" role="status">Drop files above or browse. You can use either file on its own.</p>
 <div id="sourceFacts" hidden></div>
 <button id="matchSource" hidden>Match video dimensions</button>
 <div id="waveBlock" hidden>
@@ -65,10 +71,10 @@
 <div id="waveBox"><canvas id="wave" role="slider" aria-label="Seek in source audio" tabindex="0" aria-valuemin="0"></canvas><i id="waveHead"></i></div>
 <div class="waveHeading"><span class="micro">Drag to scrub · ← → one frame</span><button id="jumpStart">Start</button></div>
 </div>
-<p class="micro" id="sourceState" role="status">Media stays in your browser. Start with a recording or import timed lyrics below.</p>
 </div>
+<details id="aiTools">
+<summary>Auto captions &amp; lyric sync<small>Detect English words or sync pasted lyrics</small></summary>
 <div id="captionsSlot" class="sourceBody">
-<div class="waveHeading"><h2>Auto captions</h2><span class="local">English · Beta</span></div>
 <fieldset id="engineSettings">
 <legend>How should we time the words?</legend>
 <label>Mode<select id="vocalMode">
@@ -111,10 +117,7 @@
 <div class="buttons"><button id="hearWord">Play word</button><button id="hearLine">Play line</button><button id="undoWord">Undo edit</button><button id="nextWeak">Next amber word</button></div>
 </fieldset><button class="primary" id="keepDraft">Use captions</button><button id="discardDraft">Discard</button></div>
 </div>
-<div class="sourceBody existing">
-<h2>Timed lyrics</h2><button id="loadTimed">Import ASS, SSA or SRT</button>
-<p class="micro" id="timedName"></p>
-</div>
+</details>
 </section>
 <section hidden id="stylesPane" role="tabpanel" class="panel options" aria-labelledby="stylesTab">
 
@@ -164,5 +167,5 @@
 </div>
 </main>
 <script type="module" src="./workspace.js?v=vocal4"></script>
-<script type="module" src="./app.js?v=vocal5"></script>
+<script type="module" src="./app.js?v=import6"></script>
 </html>

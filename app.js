@@ -1,4 +1,4 @@
-import {installImport} from './plus.js?v=5';
+import {installImport} from './plus.js?v=6';
 import {editText,layoutCue,wordsOf} from './layout.js?v=lyric-speed';
 import {plan,riseDuration} from './timing.js?v=lyric-speed';
 import {Movie,encodeFrame} from './movie.js';
@@ -686,6 +686,7 @@ function loadCues(cues,name,skipped=0) {
   states.cues = cues;
   states.name = name.replace(/\.(ass|ssa|srt)$/i,'');
   $('lyricName').textContent = name;
+  $('timedInfo').hidden=!cues.length;
   $('timedName').textContent = name+' · '+cues.length+' cues';
   const estimates = updateCues();
   seek(0);
@@ -757,7 +758,7 @@ $('demo').addEventListener('click',() => {
     + 'Dialogue: 0,0:00:00.50,0:00:03.30,Default,,0,0,0,,{\\kf55}Take {\\kf30}a {\\kf75}breath, {\\kf50}then {\\kf70}sing\n'
     + 'Dialogue: 0,0:00:03.50,0:00:07.00,Default,,0,0,0,,{\\kf60}Watch {\\kf30}the {\\kf70}colour {\\kf45}move {\\kf45}with {\\kf100}you';
   loadCues(importLyrics(demo,'Demo.ass').cues,'Demo.ass');
-  exampleCues=states.cues;seek(.94);
+  exampleCues=states.cues;$('timedInfo').hidden=true;seek(.94);report('Previewing demo lyrics.');
 });
 $('lyrics').addEventListener('change',async event => {
   const file = event.target.files[0];
@@ -771,7 +772,8 @@ $('lyrics').addEventListener('change',async event => {
     else if (mark[0]===254&&mark[1]===255) content = new TextDecoder('utf-16be').decode(bytes);
     else content = new TextDecoder('utf-8').decode(bytes);
     const {cues,skipped} = importLyrics(content,file.name);
-    loadCues(cues,file.name,skipped);$('lyricsTab').click();
+    loadCues(cues,file.name,skipped);
+    if($('importPane').hidden)$('lyricsTab').click();
   } catch(error) { report(error.message,true); }
 });
 $('audioFile').addEventListener('change',event => {
@@ -811,6 +813,7 @@ function restoreLyrics(redo){
   pause();
   states.cues=target.cues;states.name=target.name;
   $('lyricName').textContent=target.label;
+  $('timedInfo').hidden=!states.cues.length;
   $('timedName').textContent=states.cues.length+' screens';
   states.selected=target.selected;
   updateCues();seek(target.time);
@@ -1323,6 +1326,7 @@ mediaUI=installImport({audio,seek,pause,states,audition(start,end){
   pause();rememberLyrics();states.selected=null;states.cues=cues;
   states.name=name.replace(/\.[^.]+$/,'');
   $('lyricName').textContent='Auto captions · '+name;
+  $('timedInfo').hidden=false;
   $('timedName').textContent=cues.length+' caption screens';
   updateCues();seek(cues[0].start+.05);$('lyricsTab').click();
   report('Captions added. Check the words and timings before export.');

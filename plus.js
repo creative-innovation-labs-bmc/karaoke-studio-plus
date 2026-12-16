@@ -22,8 +22,9 @@ export function installImport(api){
   let source=null,pcm,peaks,duration=0,job=0;
   box.onclick=()=>$('audioFile').click();
   $('loadTimed').onclick=()=>$('lyrics').click();
-  for(const evt of ['dragover','dragleave','drop'])box.addEventListener(evt,e=>{
-    e.preventDefault();box.classList.toggle('over',evt==='dragover');
+  $('editImported').onclick=()=>$('lyricsTab').click();
+  for(const target of [box,$('loadTimed')])for(const evt of ['dragover','dragleave','drop'])target.addEventListener(evt,e=>{
+    e.preventDefault();target.classList.toggle('over',evt==='dragover');
     if(evt!=='drop'||states.rendering)return;
     const file=e.dataTransfer.files[0];
     if(!file)return;
@@ -263,8 +264,8 @@ export function installImport(api){
     if(source)lyrics.value='';
     job++;source=pcm=peaks=null;duration=0;stop();resetStem();discard();
     $('waveBlock').hidden=$('sourceFacts').hidden=$('matchSource').hidden=true;
-    $('sourceName').textContent='Drop a video or song here';
-    tell('Choose a recording to analyse its audio.');
+    $('sourceName').textContent='Audio or video';
+    tell('Drop files above or browse. You can use either file on its own.');
   }
   function facts(info){
     const out=$('sourceFacts');out.replaceChildren();
@@ -349,7 +350,7 @@ export function installImport(api){
       info.Duration=stamp(duration,2);facts(info);
       wave.setAttribute('aria-valuemax',duration.toFixed(2));$('waveBlock').hidden=false;
       draw();head(states.time);stop();discard();
-      tell('Audio ready. Click the waveform to check a moment in the recording.');
+      tell('Audio ready.');
     }catch{if(id===job)tell('No decodable audio found. Try a shorter WAV or MP3, or attach timed subtitles.',true)}
   }
   return {head,open,clear};
